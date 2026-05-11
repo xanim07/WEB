@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe</title>
+  <style>
+   *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, sans-serif;
+    }
+    body{
+      background:#0d1b22;
+      height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+    }
+    .container{
+      width:400px;
+    }
+    .top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:25px;
+    }
+    .logo{
+      font-size:40px;
+      font-weight:bold;
+    }
+    .logo span:first-child{
+      color:#31c3bd;
+    }
+    .logo span:last-child{
+      color:#f2b137;
+    }
+    .turn{
+      background:#1f3641;
+      color:#a8bfc9;
+      padding:15px 25px;
+      border-radius:10px;
+      font-weight:bold;
+      box-shadow:0 5px 0 #10212a;
+    }
+    .restart{
+      width:50px;
+      height:50px;
+      border:none;
+      border-radius:10px;
+      background:#a8bfc9;
+      font-size:22px;
+      cursor:pointer;
+      box-shadow:0 5px 0 #6b8997;
+    }
+
+    .board{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:15px;
+    }
+
+    .cell{
+      width:120px;
+      height:120px;
+      background:#1f3641;
+      border-radius:15px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      font-size:65px;
+      font-weight:bold;
+      cursor:pointer;
+      box-shadow:0 8px 0 #10212a;
+    }
+
+    .x{
+      color:#31c3bd;
+    }
+
+    .o{
+      color:#f2b137;
+    }
+
+    .resultBox{
+      position:fixed;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      width:100%;
+      background:#1f3641;
+      padding:40px;
+      text-align:center;
+      display:none;
+    }
+
+    .resultBox h3{
+      color:white;
+      margin-bottom:20px;
+      font-size:18px;
+    }
+
+    .winnerText{
+      font-size:50px;
+      font-weight:bold;
+      margin-bottom:30px;
+    }
+
+    .buttons{
+      display:flex;
+      justify-content:center;
+      gap:15px;
+    }
+
+    .quit{
+      background:#a8bfc9;
+      border:none;
+      padding:15px 20px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:bold;
+    }
+
+    .next{
+      background:#f2b137;
+      border:none;
+      padding:15px 20px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:bold;
+    }
+
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <div class="top">
+
+      <div class="logo">
+        <span>X</span>
+        <span>O</span>
+      </div>
+
+      <div class="turn" id="turnText">
+        X TURN
+      </div>
+
+      <button class="restart" id="restartBtn">
+        ↻
+      </button>
+
+    </div>
+
+    <div class="board">
+
+      <div class="cell" data-index="0"></div>
+      <div class="cell" data-index="1"></div>
+      <div class="cell" data-index="2"></div>
+
+      <div class="cell" data-index="3"></div>
+      <div class="cell" data-index="4"></div>
+      <div class="cell" data-index="5"></div>
+
+      <div class="cell" data-index="6"></div>
+      <div class="cell" data-index="7"></div>
+      <div class="cell" data-index="8"></div>
+
+    </div>
+
+  </div>
+
+  <div class="resultBox" id="resultBox">
+
+    <h3>YOU WON!</h3>
+
+    <div class="winnerText" id="winnerText">
+      X TAKES THE ROUND
+    </div>
+
+    <div class="buttons">
+
+      <button class="quit" id="quitBtn">
+        QUIT
+      </button>
+
+      <button class="next" id="nextBtn">
+        NEXT ROUND
+      </button>
+
+    </div>
+
+  </div>
+
+  <script>
+
+    const cells = document.querySelectorAll('.cell');
+    const turnText = document.getElementById('turnText');
+    const resultBox = document.getElementById('resultBox');
+    const winnerText = document.getElementById('winnerText');
+
+    const restartBtn = document.getElementById('restartBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const quitBtn = document.getElementById('quitBtn');
+
+    let currentPlayer = 'X';
+
+    let gameState = [
+      '', '', '',
+      '', '', '',
+      '', '', ''
+    ];
+
+    let gameActive = true;
+
+    const winConditions = [
+
+      [0,1,2],
+      [3,4,5],
+      [6,7,8],
+
+      [0,3,6],
+      [1,4,7],
+      [2,5,8],
+
+      [0,4,8],
+      [2,4,6]
+
+    ];
+
+    cells.forEach(cell => {
+      cell.addEventListener('click', cellClick);
+    });
+
+    restartBtn.addEventListener('click', resetGame);
+    nextBtn.addEventListener('click', resetGame);
+    quitBtn.addEventListener('click', resetGame);
+
+    function cellClick(e){
+
+      const cell = e.target;
+      const index = cell.dataset.index;
+
+      if(gameState[index] !== '' || !gameActive){
+        return;
+      }
+
+      gameState[index] = currentPlayer;
+
+      cell.textContent = currentPlayer;
+
+      if(currentPlayer === 'X'){
+        cell.classList.add('x');
+      }else{
+        cell.classList.add('o');
+      }
+
+      checkWinner();
+    }
+
+    function checkWinner(){
+
+      let won = false;
+
+      for(let i=0; i<winConditions.length; i++){
+
+        let condition = winConditions[i];
+
+        let a = gameState[condition[0]];
+        let b = gameState[condition[1]];
+        let c = gameState[condition[2]];
+
+        if(a === '' || b === '' || c === ''){
+          continue;
+        }
+
+        if(a === b && b === c){
+          won = true;
+          break;
+        }
+
+      }
+
+      if(won){
+
+        resultBox.style.display = 'block';
+
+        winnerText.textContent =
+        currentPlayer + ' TAKES THE ROUND';
+
+        if(currentPlayer === 'X'){
+          winnerText.style.color = '#31c3bd';
+        }else{
+          winnerText.style.color = '#f2b137';
+        }
+
+        gameActive = false;
+
+        return;
+      }
+
+      if(!gameState.includes('')){
+
+        resultBox.style.display = 'block';
+
+        winnerText.textContent = 'DRAW';
+
+        winnerText.style.color = 'white';
+
+        gameActive = false;
+
+        return;
+      }
+
+      currentPlayer =
+      currentPlayer === 'X' ? 'O' : 'X';
+
+      turnText.textContent =
+      currentPlayer + ' TURN';
+
+    }
+
+    function resetGame(){
+
+      gameState = [
+        '', '', '',
+        '', '', '',
+        '', '', ''
+      ];
+
+      currentPlayer = 'X';
+
+      gameActive = true;
+
+      turnText.textContent = 'X TURN';
+
+      resultBox.style.display = 'none';
+
+      cells.forEach(cell => {
+
+        cell.textContent = '';
+
+        cell.classList.remove('x');
+        cell.classList.remove('o');
+
+      });
+
+    }
+
+  </script>
+
+</body>
+</html>
